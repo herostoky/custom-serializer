@@ -11,7 +11,8 @@ public class ToJsonGenerator : IIncrementalGenerator
         namespace Demo.Generator;
 
         public class HelloWorld
-        {}
+        {
+        }
         """;
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
