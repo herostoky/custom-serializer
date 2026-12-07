@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="../Demo.Benchmarks/Demo.Benchmarks.csproj" />
   <Project Path="../Demo.Tests/Demo.Tests.csproj" />
   <Project Path="Demo.Domain.csproj" />
 </Solution>
