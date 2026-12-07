@@ -1,6 +1,0 @@
-<Solution>
-  <Project Path="../Demo.Benchmarks/Demo.Benchmarks.csproj" />
-  <Project Path="../Demo.Generator/Demo.Generator.csproj" Id="e1963b77-d508-4ea4-b3f6-0a95d8d866e3" />
-  <Project Path="../Demo.Tests/Demo.Tests.csproj" />
-  <Project Path="Demo.Domain.csproj" />
-</Solution>
