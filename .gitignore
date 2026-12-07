@@ -10,6 +10,8 @@
 .vs/
 .idea/
 
+Demo.Domain.sln.DotSettings.user
+
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/

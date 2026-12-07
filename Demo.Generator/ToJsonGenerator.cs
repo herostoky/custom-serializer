@@ -27,11 +27,14 @@ public class ToJsonGenerator : IIncrementalGenerator
         var provider = context.SyntaxProvider.CreateSyntaxProvider(
             Predicate,
             Transform);
+        
+        context.RegisterSourceOutput(provider, (ctx, _) => { });
     }
 
     private static ClassInfo? Transform(GeneratorSyntaxContext syntaxContext, CancellationToken cancellationToken)
     {
-        var attributeLists = ((ClassDeclarationSyntax)syntaxContext.Node).AttributeLists;
+        var classDeclarationSyntax = (ClassDeclarationSyntax)syntaxContext.Node;
+        var attributeLists = classDeclarationSyntax.AttributeLists;
         foreach (var attributeList in attributeLists)
         {
             foreach (var attributeSyntax in attributeList.Attributes)
@@ -48,17 +51,41 @@ public class ToJsonGenerator : IIncrementalGenerator
                     continue;
                 }
                 
+                var attributeSyntaxInfo = syntaxContext.SemanticModel.GetSymbolInfo(attributeSyntax, cancellationToken);
+                if (attributeSyntaxInfo.Symbol is not IMethodSymbol methodSymbol)
+                {
+                    continue;
+                }
                 
+                var attributeSymbol = methodSymbol.ContainingType;
+                if (attributeSymbol.ToDisplayString() != "Demo.Generator.ToJsonSerializerAttribute"
+                    && attributeSymbol.ToDisplayString() != "Demo.Generator.ToJsonSerializer")
+                {
+                    continue;
+                }
+                
+                var classSymbol = syntaxContext.SemanticModel
+                    .GetDeclaredSymbol(classDeclarationSyntax);
+
+                var classInfo = new ClassInfo()
+                {
+                    Namespace = classSymbol?.ContainingNamespace.ToDisplayString(),
+                    Name = classSymbol?.Name
+                };
+
+                return classInfo;
             }
         }
-        return new ClassInfo();
+        return null;
     }
     private static bool Predicate(SyntaxNode node, CancellationToken cancellationToken)
     {
-        return node is ClassDeclarationSyntax { AttributeLists.Count: > 0 };
+        return node is ClassDeclarationSyntax;
     }
 }
 
 public record struct ClassInfo
 {
+    public string? Namespace { get; set; }
+    public string? Name { get; set; }
 }
