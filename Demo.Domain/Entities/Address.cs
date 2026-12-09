@@ -3,7 +3,7 @@
 namespace Demo.Domain.Entities;
 
 [ToJsonSerializer]
-public partial class Address
+internal partial class Address  
 {
     public string Street { get; set; } = null!;
     public string City { get; set; } = null!;
