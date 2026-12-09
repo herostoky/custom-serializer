@@ -13,6 +13,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Demo.Domain\Demo.Domain.csproj" />
+    <ProjectReference Include="..\Demo.Generator\Demo.Generator.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Address.cs" />
+    <EmbeddedResource Include="Address.cs" />
+    <Compile Remove="Entities.cs" />
+    <EmbeddedResource Include="Entities.cs" />
   </ItemGroup>
 
 </Project>
