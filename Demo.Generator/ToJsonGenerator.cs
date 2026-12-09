@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Demo.Generator;
 
@@ -65,20 +64,18 @@ public class ToJsonGenerator : IIncrementalGenerator
         context.RegisterPostInitializationOutput(ctx =>
         ctx.AddSource(hintName: "ToJsonSerializerAttribute.g.cs", SourceText.From(ToJsonSerializer, Encoding.UTF8)));
 
-        var provider = context.SyntaxProvider.CreateSyntaxProvider(
-            Predicate,
-            Transform);
+        // var provider = context.SyntaxProvider.CreateSyntaxProvider(
+        //     Predicate,
+        //     Transform);
+        
+        var provider = context.SyntaxProvider
+            .ForAttributeWithMetadataName("Demo.Generator.ToJsonSerializerAttribute", Predicate, Transform);
         
         context.RegisterSourceOutput(provider, Generate);
     }
 
-    private static void Generate(SourceProductionContext context, ClassInfo? classInfo)
+    private static void Generate(SourceProductionContext context, ClassInfo classInfo)
     {
-        if (classInfo is null)
-        {
-            return;
-        }
-        
         var propertyListStr = BuildPropertyListStr(classInfo);
 
         var sourceTxt = GeneratedSourcePlaceHolder
@@ -87,12 +84,12 @@ public class ToJsonGenerator : IIncrementalGenerator
 #else
             .Replace(DatetimePlaceHolder, string.Empty)
 #endif   
-            .Replace(NamespacePlaceHolder, classInfo.Value.Namespace)
-            .Replace(ClassAccessibilityPlaceHolder, classInfo.Value.Accessibility?.ToString()?.ToLowerInvariant())
-            .Replace(ClassPlaceHolder, classInfo.Value.Name)
+            .Replace(NamespacePlaceHolder, classInfo.Namespace)
+            .Replace(ClassAccessibilityPlaceHolder, classInfo.Accessibility?.ToString()?.ToLowerInvariant())
+            .Replace(ClassPlaceHolder, classInfo.Name)
             .Replace(PropertyListPlaceHolder, propertyListStr);
 
-        context.AddSource($"{classInfo.Value.Name}.g.cs", sourceTxt);
+        context.AddSource($"{classInfo.Name}.g.cs", sourceTxt);
     }
 
     private static string BuildPropertyListStr(ClassInfo? classInfo)
@@ -107,54 +104,17 @@ public class ToJsonGenerator : IIncrementalGenerator
         return sb.ToString(0, sb.Length-5) + "\");";
     }
 
-    private static ClassInfo? Transform(GeneratorSyntaxContext syntaxContext, CancellationToken cancellationToken)
+    private static ClassInfo Transform(GeneratorAttributeSyntaxContext syntaxContext, CancellationToken cancellationToken)
     {
-        var classDeclarationSyntax = (ClassDeclarationSyntax)syntaxContext.Node;
-        var attributeLists = classDeclarationSyntax.AttributeLists;
-        foreach (var attributeList in attributeLists)
+        var classSymbol = syntaxContext.SemanticModel.GetDeclaredSymbol(syntaxContext.TargetNode);
+        var classInfo = new ClassInfo
         {
-            foreach (var attributeSyntax in attributeList.Attributes)
-            {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    return null;
-                }
-                
-                var attributeName = attributeSyntax.Name.ToString();
-                if(attributeName != "ToJsonSerializerAttribute"
-                   && attributeName != "ToJsonSerializer")
-                {
-                    continue;
-                }
-                
-                var attributeSyntaxInfo = syntaxContext.SemanticModel.GetSymbolInfo(attributeSyntax, cancellationToken);
-                if (attributeSyntaxInfo.Symbol is not IMethodSymbol methodSymbol)
-                {
-                    continue;
-                }
-                
-                var attributeSymbol = methodSymbol.ContainingType;
-                if (attributeSymbol.ToDisplayString() != "Demo.Generator.ToJsonSerializerAttribute"
-                    && attributeSymbol.ToDisplayString() != "Demo.Generator.ToJsonSerializer")
-                {
-                    continue;
-                }
-                
-                var classSymbol = syntaxContext.SemanticModel
-                    .GetDeclaredSymbol(classDeclarationSyntax);
-
-                var classInfo = new ClassInfo
-                {
-                    Namespace = classSymbol?.ContainingNamespace.ToDisplayString(),
-                    Name = classSymbol?.Name,
-                    Accessibility =  classSymbol?.DeclaredAccessibility,
-                    Properties = GetPropertyInfos(classSymbol)
-                };
-
-                return classInfo;
-            }
-        }
-        return null;
+            Namespace = classSymbol?.ContainingNamespace.ToDisplayString(),
+            Name = classSymbol?.Name,
+            Accessibility =  classSymbol?.DeclaredAccessibility,
+            Properties = GetPropertyInfos(classSymbol)
+        };
+        return classInfo;
     }
 
     private static IEnumerable<PropertyInfo> GetPropertyInfos(ISymbol? classSymbol)
@@ -178,7 +138,7 @@ public class ToJsonGenerator : IIncrementalGenerator
 
     private static bool Predicate(SyntaxNode node, CancellationToken cancellationToken)
     {
-        return node is ClassDeclarationSyntax;
+        return true;
     }
 }
 
