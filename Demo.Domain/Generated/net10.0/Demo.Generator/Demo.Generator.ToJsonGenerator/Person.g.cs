@@ -4,6 +4,8 @@
 // </auto-generated>
 //-----------------------------------------------------------------------------------------------------------
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 
 namespace Demo.Domain.Entities;
 
@@ -14,10 +16,10 @@ public partial class Person
         var builder = new StringBuilder();
     
         builder.AppendLine("{");
-		builder.AppendLine($"  \"EmailAddress\": \"{EmailAddress}\",");
-		builder.AppendLine($"  \"FirstName\": \"{FirstName}\",");
-		builder.AppendLine($"  \"LastName\": \"{LastName}\",");
-		builder.AppendLine($"  \"PhoneNumber\": \"{PhoneNumber}\"");
+		builder.AppendLine($"  \"EmailAddress\": \"{JsonEncodedText.Encode(EmailAddress, JavaScriptEncoder.Default)}\",");
+		builder.AppendLine($"  \"FirstName\": \"{JsonEncodedText.Encode(FirstName, JavaScriptEncoder.Default)}\",");
+		builder.AppendLine($"  \"LastName\": \"{JsonEncodedText.Encode(LastName, JavaScriptEncoder.Default)}\",");
+		builder.AppendLine($"  \"PhoneNumber\": \"{JsonEncodedText.Encode(PhoneNumber, JavaScriptEncoder.Default)}\"");
         builder.Append('}');
     
         return builder.ToString();

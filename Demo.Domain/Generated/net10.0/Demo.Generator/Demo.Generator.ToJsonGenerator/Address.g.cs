@@ -4,6 +4,8 @@
 // </auto-generated>
 //-----------------------------------------------------------------------------------------------------------
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 
 namespace Demo.Domain.Entities;
 
@@ -14,11 +16,11 @@ internal partial class Address
         var builder = new StringBuilder();
     
         builder.AppendLine("{");
-		builder.AppendLine($"  \"City\": \"{City}\",");
-		builder.AppendLine($"  \"Country\": \"{Country}\",");
-		builder.AppendLine($"  \"PostalCode\": \"{PostalCode}\",");
-		builder.AppendLine($"  \"State\": \"{State}\",");
-		builder.AppendLine($"  \"Street\": \"{Street}\"");
+		builder.AppendLine($"  \"City\": \"{JsonEncodedText.Encode(City, JavaScriptEncoder.Default)}\",");
+		builder.AppendLine($"  \"Country\": \"{JsonEncodedText.Encode(Country, JavaScriptEncoder.Default)}\",");
+		builder.AppendLine($"  \"PostalCode\": \"{JsonEncodedText.Encode(PostalCode, JavaScriptEncoder.Default)}\",");
+		builder.AppendLine($"  \"State\": \"{JsonEncodedText.Encode(State, JavaScriptEncoder.Default)}\",");
+		builder.AppendLine($"  \"Street\": \"{JsonEncodedText.Encode(Street, JavaScriptEncoder.Default)}\"");
         builder.Append('}');
     
         return builder.ToString();

@@ -36,6 +36,8 @@ public class ToJsonGenerator : IIncrementalGenerator
            // </auto-generated>
            //-----------------------------------------------------------------------------------------------------------
            using System.Text;
+           using System.Text.Encodings.Web;
+           using System.Text.Json;
            
            namespace {{{NamespacePlaceHolder}}};
 
@@ -55,7 +57,7 @@ public class ToJsonGenerator : IIncrementalGenerator
            """;
     private const string PropertyTemplate =
         $$$"""
-        builder.AppendLine($"  \"{{{PropertyPlaceHolder}}}\": \"{{{{PropertyPlaceHolder}}}}\",");
+        builder.AppendLine($"  \"{{{PropertyPlaceHolder}}}\": \"{JsonEncodedText.Encode({{{PropertyPlaceHolder}}}, JavaScriptEncoder.Default)}\",");
         """;
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
