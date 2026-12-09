@@ -1,10 +1,10 @@
-﻿using Demo.Domain.Entities;
+using Demo.Domain.Entities;
 
 namespace Demo.Tests;
 
-public class PersonSerializerTests
+public class WhenSerializingAPerson
 {
-    private const string expected =
+    private const string Expected =
         """
         {
           "EmailAddress": "john.smith@mailinator.com",
@@ -25,24 +25,24 @@ public class PersonSerializerTests
     [Fact]
     public void Then_ToJson_returns_expected()
     {
-        Assert.Equal(expected, Person.ToJson());
+        Assert.Equal(Expected, Person.ToJson());
     }
 
     [Fact]
     public void Then_ToJsonViaReflection_returns_expected()
     {
-        Assert.Equal(expected, Person.ToJsonViaReflection());
+        Assert.Equal(Expected, Person.ToJsonViaReflection());
     }
 
     [Fact]
     public void Then_ToJsonViaSystemText_returns_expected()
     {
-        Assert.Equal(expected, Person.ToJsonViaSystemText());
+        Assert.Equal(Expected, Person.ToJsonViaSystemText());
     }
 
     [Fact]
     public void Then_ToJsonViaSystemTextGenerated_returns_expected()
     {
-        Assert.Equal(expected, Person.ToJsonViaSystemTextGenerated());
+        Assert.Equal(Expected, Person.ToJsonViaSystemTextGenerated());
     }
 }
