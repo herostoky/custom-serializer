@@ -80,7 +80,11 @@ public class ToJsonGenerator : IIncrementalGenerator
         var propertyListStr = BuildPropertyListStr(classInfo);
 
         var sourceTxt = GeneratedSourcePlaceHolder
+#if DEBUG                
             .Replace(DatetimePlaceHolder, $" at {DateTime.Now:s}.")
+#else
+            .Replace(DatetimePlaceHolder, string.Empty)
+#endif   
             .Replace(NamespacePlaceHolder, classInfo.Value.Namespace)
             .Replace(ClassAccessibilityPlaceHolder, classInfo.Value.Accessibility?.ToString()?.ToLowerInvariant())
             .Replace(ClassPlaceHolder, classInfo.Value.Name)
