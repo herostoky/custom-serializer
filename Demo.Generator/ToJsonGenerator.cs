@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System;
+using System.Threading;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Demo.Generator;
@@ -19,6 +20,22 @@ public class ToJsonGenerator : IIncrementalGenerator
         public class ToJsonSerializerAttribute: Attribute;
         """;
 
+    private const string DatetimePlaceHolder = "{{datetime}}";
+    private const string NamespacePlaceHolder = "{{namespace}}";
+    private const string ClassPlaceHolder = "{{class}}";
+    private const string GeneratedSourcePlaceHolder = 
+        $$$"""
+           /// <summary>
+           /// Class generated on {{{DatetimePlaceHolder}}}
+           /// </summary>
+           
+           namespace {{{NamespacePlaceHolder}}};
+
+           public partial class {{{ClassPlaceHolder}}}
+           {
+           }
+           """;
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         context.RegisterPostInitializationOutput(ctx =>
@@ -28,7 +45,22 @@ public class ToJsonGenerator : IIncrementalGenerator
             Predicate,
             Transform);
         
-        context.RegisterSourceOutput(provider, (ctx, _) => { });
+        context.RegisterSourceOutput(provider, Generate);
+    }
+
+    private static void Generate(SourceProductionContext context, ClassInfo? classInfo)
+    {
+        if (classInfo is null)
+        {
+            return;
+        }
+
+        var sourceTxt = GeneratedSourcePlaceHolder
+            .Replace(DatetimePlaceHolder, DateTime.Now.ToString("s"))
+            .Replace(NamespacePlaceHolder, classInfo.Value.Namespace)
+            .Replace(ClassPlaceHolder, classInfo.Value.Name);
+
+        context.AddSource($"{classInfo.Value.Name}.g.cs", sourceTxt);
     }
 
     private static ClassInfo? Transform(GeneratorSyntaxContext syntaxContext, CancellationToken cancellationToken)

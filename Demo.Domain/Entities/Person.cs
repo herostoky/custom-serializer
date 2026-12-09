@@ -6,7 +6,7 @@ using Demo.Generator;
 namespace Demo.Domain.Entities;
 
 [ToJsonSerializer]
-public class Person
+public partial class Person
 {
     private static readonly JsonSerializerOptions JsonSerializerOptions = new JsonSerializerOptions { WriteIndented = true };
     public string EmailAddress { get; set; } = null!;
