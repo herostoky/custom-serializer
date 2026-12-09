@@ -11,11 +11,13 @@ namespace Demo.Benchmarks;
 public class ToJsonGeneratorBenchmarks
 {
     private string _addressInput = null!;
+    private string _entitiesInput = null!;
 
     [GlobalSetup]
     public void Setup()
     {
         _addressInput = GetResourceAsString("Address.cs");
+        _entitiesInput = GetResourceAsString("Entities.cs");
     }
     
     [Benchmark]
@@ -33,8 +35,24 @@ public class ToJsonGeneratorBenchmarks
 
         return result;
     }
+    
+    [Benchmark]
+    public GeneratorDriverRunResult EntitiesBenchmarks()
+    {
+        var generator = new ToJsonGenerator();
+        var syntaxTree = CSharpSyntaxTree.ParseText(_entitiesInput);
+        var compilation = CSharpCompilation.Create(
+            nameof(EntitiesBenchmarks),
+            [syntaxTree],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
+        var driver = CSharpGeneratorDriver.Create(generator)
+            .RunGenerators(compilation);
+        var result = driver.GetRunResult();
+
+        return result;
+    }
         
-    private string GetResourceAsString(string resourceName)  
+    private static string GetResourceAsString(string resourceName)  
     {
         var assembly = typeof(ToJsonGeneratorBenchmarks).Assembly;
         var manifestResourceNames = assembly.GetManifestResourceNames();  
