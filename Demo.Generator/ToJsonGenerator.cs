@@ -18,7 +18,17 @@ public class ToJsonGenerator : IIncrementalGenerator
         namespace Demo.Generator;
         
         [AttributeUsage(AttributeTargets.Class)]
-        public class ToJsonSerializerAttribute: Attribute;
+        public class ToJsonSerializerAttribute: Attribute
+        {
+            public bool Minified { get; }
+            public Type TargetType { get; }
+            
+            public ToJsonSerializerAttribute(Type targetType, bool minified = false)
+            {
+                Minified = minified;
+                TargetType = targetType;
+            }
+        }
         """;
 
     private const string DatetimePlaceHolder = "{{datetime}}";
@@ -27,6 +37,8 @@ public class ToJsonGenerator : IIncrementalGenerator
     private const string ClassPlaceHolder = "{{class}}";
     private const string PropertyListPlaceHolder = "{{propertylist}}";
     private const string PropertyPlaceHolder = "{{property}}";
+    private const string AppendPlaceHolder = "{{append}}";
+    private const string SpacePlaceHolder = "{{space}}";
     private const string GeneratedSourcePlaceHolder = 
         $$$"""
            //-----------------------------------------------------------------------------------------------------------
@@ -46,7 +58,7 @@ public class ToJsonGenerator : IIncrementalGenerator
                {
                    var builder = new StringBuilder();
                
-                   builder.AppendLine("{");
+                   builder.{{{AppendPlaceHolder}}}("{");
            {{{PropertyListPlaceHolder}}}
                    builder.Append('}');
                
@@ -56,7 +68,7 @@ public class ToJsonGenerator : IIncrementalGenerator
            """;
     private const string PropertyTemplate =
         $$$"""
-        builder.AppendLine($"  \"{{{PropertyPlaceHolder}}}\": \"{JsonEncodedText.Encode({{{PropertyPlaceHolder}}}, JavaScriptEncoder.Default)}\",");
+        builder.{{{AppendPlaceHolder}}}($"{{{SpacePlaceHolder}}}{{{SpacePlaceHolder}}}\"{{{PropertyPlaceHolder}}}\":{{{SpacePlaceHolder}}}\"{JsonEncodedText.Encode({{{PropertyPlaceHolder}}}, JavaScriptEncoder.Default)}\",");
         """;
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -87,18 +99,24 @@ public class ToJsonGenerator : IIncrementalGenerator
             .Replace(NamespacePlaceHolder, classInfo.Namespace)
             .Replace(ClassAccessibilityPlaceHolder, classInfo.Accessibility?.ToString()?.ToLowerInvariant())
             .Replace(ClassPlaceHolder, classInfo.Name)
-            .Replace(PropertyListPlaceHolder, propertyListStr);
+            .Replace(PropertyListPlaceHolder, propertyListStr)
+            .Replace(AppendPlaceHolder, classInfo.Minified ? "Append" : "AppendLine");
 
         context.AddSource($"{classInfo.Name}.g.cs", sourceTxt);
     }
 
-    private static string BuildPropertyListStr(ClassInfo? classInfo)
+    private static string BuildPropertyListStr(ClassInfo classInfo)
     {
         var sb = new StringBuilder();
-        foreach (var property in classInfo?.Properties ?? [])
+        foreach (var property in classInfo.Properties ?? [])
         {
             sb.Append("\t\t");
-            sb.Append(PropertyTemplate.Replace(PropertyPlaceHolder, property.Name));
+            sb.Append(
+                PropertyTemplate
+                    .Replace(PropertyPlaceHolder, property.Name)
+                    .Replace(AppendPlaceHolder, classInfo.Minified ? "Append" : "AppendLine")
+                    .Replace(SpacePlaceHolder,  classInfo.Minified ? string.Empty : " ")
+                );
             sb.Append("\n");
         }
         return sb.ToString(0, sb.Length-5) + "\");";
@@ -106,13 +124,17 @@ public class ToJsonGenerator : IIncrementalGenerator
 
     private static ClassInfo Transform(GeneratorAttributeSyntaxContext syntaxContext, CancellationToken cancellationToken)
     {
+        var attribute = syntaxContext.Attributes.Single();
+        var targetType = (ISymbol)attribute.ConstructorArguments[0].Value!;
+        var minified = attribute.ConstructorArguments[1].Value as bool? == true;
         var classSymbol = syntaxContext.SemanticModel.GetDeclaredSymbol(syntaxContext.TargetNode);
         var classInfo = new ClassInfo
         {
-            Namespace = classSymbol?.ContainingNamespace.ToDisplayString(),
-            Name = classSymbol?.Name,
-            Accessibility =  classSymbol?.DeclaredAccessibility,
-            Properties = GetPropertyInfos(classSymbol)
+            Namespace = targetType.ContainingNamespace.ToDisplayString(),
+            Name = targetType.Name,
+            Accessibility =  targetType.DeclaredAccessibility,
+            Properties = GetPropertyInfos(classSymbol),
+            Minified = minified
         };
         return classInfo;
     }
@@ -148,10 +170,12 @@ public record struct ClassInfo
     public string? Name { get; set; }
     public Accessibility? Accessibility { get; set; }
     public IEnumerable<PropertyInfo> Properties { get; set; }
+    public bool Minified { get; set; }
     
     public readonly bool Equals(ClassInfo other)
     {
         return Accessibility == other.Accessibility 
+               && Minified == other.Minified
                && Name == other.Name 
                && Namespace == other.Namespace 
                && Properties.SequenceEqual(other.Properties);
@@ -162,6 +186,7 @@ public record struct ClassInfo
         unchecked
         {
             var hashCode = Accessibility.GetHashCode();
+            hashCode = (hashCode * 397) ^ Minified.GetHashCode();
             hashCode = (hashCode * 397) ^ (Name != null ? Name.GetHashCode() : 0);
             hashCode = (hashCode * 397) ^ (Namespace != null ? Namespace.GetHashCode() : 0);
             hashCode = (hashCode * 397) ^ Properties.Aggregate(hashCode, (current, property)
